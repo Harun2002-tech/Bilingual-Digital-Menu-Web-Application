@@ -189,7 +189,7 @@ export default function OrderStatusTracker() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 40, scale: 0.95 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="fixed bottom-20 sm:bottom-8 left-1/2 -translate-x-1/2 z-[55] w-[92vw] max-w-sm"
+        className="fixed z-[55] left-4 right-4 bottom-24 sm:left-auto sm:right-auto sm:w-80 sm:bottom-8 max-w-sm mx-auto"
       >
         <div className={`rounded-2xl border p-4 shadow-xl ${styles.bg} ${styles.border}`}>
           <div className="flex items-start gap-3">

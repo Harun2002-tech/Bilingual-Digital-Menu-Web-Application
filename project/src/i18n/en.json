@@ -64,6 +64,7 @@
     "title": "My Orders & Cart",
     "empty": "Your cart is empty",
     "emptyHint": "Browse our menu and add items to get started",
+    "backToMenu": "Back to Menu",
     "subtotal": "Subtotal",
     "total": "Total",
     "quantity": "Qty",

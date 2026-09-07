@@ -83,7 +83,13 @@ export default function CartDrawer() {
                   <ShoppingBag className="w-10 h-10 text-neutral-300 dark:text-neutral-600" />
                 </div>
                 <p className="font-semibold text-neutral-700 dark:text-neutral-200 mb-1">{t.cart.empty}</p>
-                <p className="text-sm text-neutral-400 dark:text-neutral-500">{t.cart.emptyHint}</p>
+                <p className="text-sm text-neutral-400 dark:text-neutral-500 mb-4">{t.cart.emptyHint}</p>
+                <button
+                  onClick={closeCart}
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors"
+                >
+                  {t.cart.backToMenu}
+                </button>
               </div>
             ) : (
               <>
