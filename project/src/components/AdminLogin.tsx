@@ -74,7 +74,6 @@ export default function AdminLogin({ isOpen, onClose, onSuccess }: AdminLoginPro
                 <div className="w-14 h-14 rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
                   <Lock className="w-7 h-7 text-neutral-400 dark:text-neutral-500" />
                 </div>
-                <p className="text-sm text-neutral-500 dark:text-neutral-400 text-center">{t.admin.pinPlaceholder}</p>
               </div>
 
               <input
@@ -119,7 +118,7 @@ export default function AdminLogin({ isOpen, onClose, onSuccess }: AdminLoginPro
               </motion.button>
 
               <p className="text-xs text-center text-neutral-400 dark:text-neutral-600">
-                Demo PIN: 1234
+                {t.admin.pinHint}
               </p>
             </form>
           </motion.div>

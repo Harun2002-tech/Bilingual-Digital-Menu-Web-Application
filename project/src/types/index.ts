@@ -48,6 +48,7 @@ export type NavRoute = 'home' | 'menu' | 'orders' | 'profile';
 export interface Order {
   id: string;
   customer_name: string;
+  table_number: string | null;
   items_json: OrderItem[];
   total_price: number;
   status: string;
@@ -65,6 +66,7 @@ export interface OrderItem {
 export interface ServiceRequest {
   id: string;
   request_type: string;
+  table_number: string | null;
   status: string;
   created_at: string;
 }

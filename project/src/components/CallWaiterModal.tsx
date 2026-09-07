@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, BellRing } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useTable } from '@/contexts/TableContext';
 import { supabase } from '@/lib/supabase';
 
 interface CallWaiterModalProps {
@@ -26,15 +27,19 @@ const ACTIONS: ServiceAction[] = [
 
 export default function CallWaiterModal({ isOpen, onClose, onToast }: CallWaiterModalProps) {
   const { t } = useLanguage();
+  const { tableNumber } = useTable();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const handleClick = async (action: ServiceAction, index: number) => {
+    if (activeIndex !== null) return;
     setActiveIndex(index);
-    onToast(t.callWaiter[action.toastKey]);
-    await supabase.from('service_requests').insert({
+    const { error } = await supabase.from('service_requests').insert({
       request_type: action.requestType,
+      table_number: tableNumber,
       status: 'pending',
+      created_at: new Date().toISOString(),
     });
+    onToast(error ? t.callWaiter.requestFailed : t.callWaiter[action.toastKey]);
     setTimeout(() => setActiveIndex(null), 600);
     setTimeout(onClose, 800);
   };

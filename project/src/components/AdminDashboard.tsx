@@ -14,12 +14,15 @@ import {
   Clock,
   Package,
   AlertCircle,
+  QrCode,
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDarkMode } from '@/contexts/DarkModeContext';
 import { useAdmin } from '@/contexts/AdminContext';
 import { supabase } from '@/lib/supabase';
+import { playRequestSound } from '@/lib/sounds';
 import type { MenuItem, Order, ServiceRequest, OrderStatus } from '@/types';
+import TableQRGenerator from '@/components/TableQRGenerator';
 
 interface AdminDashboardProps {
   onExit: () => void;
@@ -51,7 +54,7 @@ const REQUEST_EMOJIS: Record<string, string> = {
   clean_table: '🧹',
 };
 
-type Tab = 'menu' | 'orders' | 'requests';
+type Tab = 'menu' | 'orders' | 'requests' | 'qr';
 
 export default function AdminDashboard({ onExit }: AdminDashboardProps) {
   const { lang, t } = useLanguage();
@@ -75,7 +78,7 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
     const [menuRes, ordersRes, reqRes] = await Promise.all([
       supabase.from('menu_items').select('*').order('created_at', { ascending: true }),
       supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(50),
-      supabase.from('service_requests').select('*').order('created_at', { ascending: false }).limit(50),
+      supabase.from('service_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }).limit(50),
     ]);
     if (menuRes.data) setMenuItems(menuRes.data as MenuItem[]);
     if (ordersRes.data) setOrders(ordersRes.data as Order[]);
@@ -88,6 +91,40 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
     const interval = setInterval(fetchData, 5000);
     return () => clearInterval(interval);
   }, [fetchData]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('service_requests_live')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'service_requests' },
+        (payload) => {
+          const newReq = payload.new as ServiceRequest;
+          if (newReq.status === 'pending') {
+            playRequestSound();
+            setRequests((prev) => [newReq, ...prev]);
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'service_requests' },
+        (payload) => {
+          const updated = payload.new as ServiceRequest;
+          setRequests((prev) => {
+            if (updated.status !== 'pending') {
+              return prev.filter((r) => r.id !== updated.id);
+            }
+            return prev.map((r) => (r.id === updated.id ? updated : r));
+          });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -128,6 +165,7 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
     { key: 'menu', icon: UtensilsCrossed, label: t.admin.tabMenu },
     { key: 'orders', icon: Receipt, label: t.admin.tabOrders, badge: pendingOrdersCount },
     { key: 'requests', icon: BellRing, label: t.admin.tabRequests, badge: pendingRequestsCount },
+    { key: 'qr', icon: QrCode, label: t.admin.tabQR },
   ];
 
   return (
@@ -219,8 +257,10 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
           />
         ) : activeTab === 'orders' ? (
           <OrdersTab orders={orders} onStatusChange={updateOrderStatus} />
-        ) : (
+        ) : activeTab === 'requests' ? (
           <RequestsTab requests={requests} onStatusChange={updateRequestStatus} />
+        ) : (
+          <TableQRGenerator />
         )}
       </main>
 
@@ -397,9 +437,20 @@ function OrdersTab({
                 <span className="font-bold text-sm text-neutral-900 dark:text-white">
                   #{order.id.slice(0, 8)}
                 </span>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_COLORS[order.status] ?? ''}`}>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_COLORS[order.status] ?? ''}`}
+                >
                   {t.admin[order.status as keyof typeof t.admin] ?? order.status}
                 </span>
+                {order.table_number ? (
+                  <span className="px-2 py-0.5 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 text-xs font-bold">
+                    {t.table.badge} {order.table_number}
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 text-xs font-medium">
+                    {t.table.takeaway}
+                  </span>
+                )}
               </div>
               <span className="text-xs text-neutral-400 dark:text-neutral-500">{time}</span>
             </div>
@@ -494,7 +545,18 @@ function RequestsTab({
           >
             <span className="text-2xl shrink-0">{emoji}</span>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm text-neutral-900 dark:text-white">{label}</p>
+              <div className="flex items-center gap-2">
+                <p className="font-semibold text-sm text-neutral-900 dark:text-white">{label}</p>
+                {req.table_number ? (
+                  <span className="px-1.5 py-0.5 rounded-md bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 text-[10px] font-bold">
+                    {t.table.badge} {req.table_number}
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 text-[10px] font-medium">
+                    {t.table.takeaway}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-neutral-400 dark:text-neutral-500">{time}</p>
             </div>
             <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_COLORS[req.status] ?? ''}`}>

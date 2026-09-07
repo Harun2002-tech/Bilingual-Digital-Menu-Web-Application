@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useTable } from '@/contexts/TableContext';
 import type { MenuItem, CartItem, OrderItem } from '@/types';
 
 interface CartContextValue {
@@ -14,7 +15,7 @@ interface CartContextValue {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  submitOrder: () => Promise<boolean>;
+  submitOrder: () => Promise<string | null>;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -22,6 +23,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const { tableNumber } = useTable();
 
   const addItem = useCallback((item: MenuItem) => {
     setItems((prev) => {
@@ -62,7 +64,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const totalPrice = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
   const submitOrder = useCallback(async () => {
-    if (items.length === 0) return false;
+    if (items.length === 0) return null;
     const orderItems: OrderItem[] = items.map((item) => ({
       name_en: item.name_en,
       name_am: item.name_am,
@@ -70,16 +72,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       quantity: item.quantity,
       image_url: item.image_url,
     }));
-    const { error: insertError } = await supabase.from('orders').insert({
-      customer_name: 'Guest',
-      items_json: orderItems,
-      total_price: totalPrice,
-      status: 'pending',
-    });
-    if (insertError) return false;
+    const { data, error: insertError } = await supabase
+      .from('orders')
+      .insert({
+        customer_name: 'Guest',
+        table_number: tableNumber,
+        items_json: orderItems,
+        total_price: totalPrice,
+        status: 'pending',
+      })
+      .select('id')
+      .single();
+    if (insertError || !data) return null;
     setItems([]);
-    return true;
-  }, [items, totalPrice]);
+    return data.id as string;
+  }, [items, totalPrice, tableNumber]);
 
   return (
     <CartContext.Provider

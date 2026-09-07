@@ -1,0 +1,18 @@
+{
+  "name": "bilingual-digital-menu-web-application",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "homepage": "https://Harun2002-tech.github.io/Bilingual-Digital-Menu-Web-Application",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
+  },
+  "devDependencies": {
+    "gh-pages": "^6.3.0"
+  }
+}

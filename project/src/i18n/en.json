@@ -131,7 +131,8 @@
     "callWaiterToast": "Your call has been sent to the waiter!",
     "waterToast": "Water request sent to the waiter!",
     "utensilsToast": "Utensils request sent to the waiter!",
-    "cleanTableToast": "Table cleaning request sent!"
+    "cleanTableToast": "Table cleaning request sent!",
+    "requestFailed": "Request failed. Please try again."
   },
   "currency": "ETB",
   "loading": "Loading menu...",
@@ -142,6 +143,7 @@
     "title": "Admin Dashboard",
     "login": "Admin Login",
     "pinPlaceholder": "Enter PIN Code",
+    "pinHint": "Enter the admin PIN to continue",
     "loginBtn": "Login",
     "wrongPin": "Wrong PIN. Try again.",
     "logout": "Logout",
@@ -149,6 +151,7 @@
     "tabMenu": "Menu Management",
     "tabOrders": "Orders",
     "tabRequests": "Service Requests",
+    "tabQR": "QR Codes",
     "addItem": "Add New Item",
     "editItem": "Edit Item",
     "nameEn": "Name (English)",
@@ -196,6 +199,33 @@
     "totalOrders": "Total Orders",
     "pendingOrders": "Pending Orders",
     "totalItems": "Menu Items",
-    "pendingRequests": "Pending Requests"
+    "pendingRequests": "Pending Requests",
+    "qrGenerator": "Table QR Generator",
+    "qrSubtitle": "Generate printable QR code cards for each table",
+    "qrRangeTitle": "Generate from Range",
+    "qrFrom": "From",
+    "qrTo": "To",
+    "qrGenerate": "Generate",
+    "qrCustomTitle": "Or enter specific tables",
+    "qrPlaceholder": "e.g. T-01, T-05, T-12",
+    "qrPrintAll": "Print All Table QR Cards",
+    "qrReset": "Reset",
+    "qrScanToView": "Scan to View Menu",
+    "qrTableLabel": "Table",
+    "qrEmptyTitle": "No QR codes generated yet",
+    "qrEmptyHint": "Enter a table range or specific table numbers above"
+  },
+  "table": {
+    "badge": "Table",
+    "takeaway": "Takeaway"
+  },
+  "orderStatus": {
+    "title": "Order Status",
+    "pending": "Your order is pending confirmation...",
+    "preparing": "🟠 Your food is being prepared!",
+    "ready": "✅ Your food is ready! The waiter is bringing it.",
+    "completed": "ቸክ አውት ተደርጓል",
+    "cancelled": "❌ Your order has been cancelled! Please contact the waiter.",
+    "newOrder": "Place a new order"
   }
 }

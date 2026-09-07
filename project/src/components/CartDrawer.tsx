@@ -2,26 +2,38 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, ShoppingBag, Send } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useTable } from '@/contexts/TableContext';
 
-const WHATSAPP_NUMBER = '251911234567';
+const WHATSAPP_NUMBER = '251990348484';
+const ORDER_ID_KEY = 'ours_cafe_last_order_id';
 
 export default function CartDrawer() {
   const { items, isOpen, closeCart, increaseQty, decreaseQty, removeItem, clearCart, totalPrice, totalItems, submitOrder } = useCart();
   const { lang, t } = useLanguage();
+  const { tableNumber } = useTable();
 
   const sendWhatsAppOrder = async () => {
     if (items.length === 0) return;
-    await submitOrder();
+    const orderId = await submitOrder();
+    if (orderId) {
+      try {
+        localStorage.setItem(ORDER_ID_KEY, orderId);
+        window.dispatchEvent(new CustomEvent('ours-cafe-order-changed'));
+      } catch { /* ignore */ }
+    }
     const itemList = items
       .map((item, i) => {
         const name = lang === 'en' ? item.name_en : item.name_am;
         return `${i + 1}. ${name} x${item.quantity} - ${item.price * item.quantity} ${t.currency}`;
       })
       .join('\n');
+    const tableLine = tableNumber
+      ? (lang === 'en' ? `\n📍 Table: ${tableNumber}` : `\n📍 ጠረጴዛ: ${tableNumber}`)
+      : '';
     const message =
       lang === 'en'
-        ? `Hello Ours Cafe! I'd like to order:\n\n${itemList}\n\nTotal: ${totalPrice} ${t.currency}\n\nThank you!`
-        : `ሰላም አወርስ ካፌ! መዝዘን እፈልጋለሁ:\n\n${itemList}\n\nጠቅላላ: ${totalPrice} ${t.currency}\n\nአመሰግናለሁ!`;
+        ? `Hello Ours Cafe! I'd like to order:${tableLine}\n\n${itemList}\n\nTotal: ${totalPrice} ${t.currency}\n\nThank you!`
+        : `"ሰላም አወርስ ካፌ! ማዘዝ እፈልጋለሁ።:${tableLine}\n\n${itemList}\n\nጠቅላላ: ${totalPrice} ${t.currency}\n\nአመሰግናለሁ!`;
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank');
   };

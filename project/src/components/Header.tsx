@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
-import { Menu, Moon, Sun, Star, Wifi, Bell, MapPin, Coffee } from 'lucide-react';
+import { Menu, Moon, Sun, Star, Wifi, Bell, MapPin, Coffee, MapPinned } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDarkMode } from '@/contexts/DarkModeContext';
+import { useTable } from '@/contexts/TableContext';
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -22,6 +23,7 @@ export default function Header({
 }: HeaderProps) {
   const { lang, t } = useLanguage();
   const { isDark, toggle } = useDarkMode();
+  const { tableNumber } = useTable();
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 dark:bg-neutral-900/90 backdrop-blur-xl border-b border-neutral-200/60 dark:border-neutral-800/60">
@@ -56,6 +58,16 @@ export default function Header({
 
           {/* Right side badges */}
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Active Table Badge */}
+            {tableNumber && (
+              <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800/50">
+                <MapPinned className="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" />
+                <span className="text-xs font-bold text-primary-700 dark:text-primary-300">
+                  {t.table.badge} {tableNumber}
+                </span>
+              </div>
+            )}
+
             {/* Rating */}
             <div className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-warning-50 dark:bg-warning-900/30 border border-warning-200 dark:border-warning-800/50">
               <Star className="w-3.5 h-3.5 text-warning-500 fill-warning-500" />

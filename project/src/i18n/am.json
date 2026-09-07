@@ -131,7 +131,8 @@
     "callWaiterToast": "ጥሪዎ ለአስተናጋጅ ተልኳል!",
     "waterToast": "የውሃ ጥያቄ ለአስተናጋጅ ተልኳል!",
     "utensilsToast": "የሶክ ጥያቄ ለአስተናጋጅ ተልኳል!",
-    "cleanTableToast": "የጠረጴዛ ጽዳት ጥያቄ ተልኳል!"
+    "cleanTableToast": "የጠረጴዛ ጽዳት ጥያቄ ተልኳል!",
+    "requestFailed": "ጥያቄው አልተሳካም። እባክዎ እንደገና ይሞክሩ።"
   },
   "currency": "ብር",
   "loading": "ምናሌው በመጫን ላይ...",
@@ -142,6 +143,7 @@
     "title": "የአስተዳዳሪ ዳሺቦርድ",
     "login": "የአስተዳዳሪ መግቢያ",
     "pinPlaceholder": "የፒን ኮድ ያስገቡ",
+    "pinHint": "ለመቀጠል የአስተዳዳሪ ፒን ያስገቡ",
     "loginBtn": "ግባ",
     "wrongPin": "የተሳሳተ ፒን። እንደገና ይሞክሩ።",
     "logout": "ውጣ",
@@ -149,6 +151,7 @@
     "tabMenu": "የምናሌ አስተዳደር",
     "tabOrders": "ትዕዛዞች",
     "tabRequests": "የአገልግሎት ጥያቄዎች",
+    "tabQR": "QR ኮዶች",
     "addItem": "አዲስ እቃ ጨምር",
     "editItem": "እቃ አርትዕ",
     "nameEn": "ስም (እንግሊዝኛ)",
@@ -181,7 +184,7 @@
     "markReady": "ዝግጁ ምልክት",
     "markCompleted": "ተጠናቅቋል ምልክት",
     "markCancelled": "ትዕዛዝ ሰርዝ",
-    "markServed": "ተገልግሏል ምልክት",
+    "markServed": "ተስተናግዷል",
     "pending": "በመጠበቅ ላይ",
     "preparing": "በመሥራት ላይ",
     "ready": "ዝግጁ",
@@ -196,6 +199,33 @@
     "totalOrders": "ጠቅላላ ትዕዛዞች",
     "pendingOrders": "በመጠበቅ ላይ ያሉ ትዕዛዞች",
     "totalItems": "የምናሌ እቃዎች",
-    "pendingRequests": "በመጠበቅ ላይ ያሉ ጥያቄዎች"
+    "pendingRequests": "በመጠበቅ ላይ ያሉ ጥያቄዎች",
+    "qrGenerator": "የጠረጴዛ QR አቢዳ",
+    "qrSubtitle": "ለእያንዳንዱ ጠረጴዛ ለሚታተም QR ኮድ ካርዶች ያመነጭ",
+    "qrRangeTitle": "በቁጥር ስፋት ያመነጭ",
+    "qrFrom": "ከ",
+    "qrTo": "እስከ",
+    "qrGenerate": "ያመነጭ",
+    "qrCustomTitle": "ወይም የተለዩ ጠረጴዞች ያስገቡ",
+    "qrPlaceholder": "ለምሳሌ. T-01, T-05, T-12",
+    "qrPrintAll": "ሁሉንም ጠረጴዛ QR ካርዶች ያፅን",
+    "qrReset": "ዳብረት",
+    "qrScanToView": "ሜኑውን ለማየት ስካን ያድርጉ",
+    "qrTableLabel": "ጠረጴዛ",
+    "qrEmptyTitle": "QR ኮዶች አልተፈጠሩም",
+    "qrEmptyHint": "ከላይ የጠረጴዛ ስፋት ወይም የተለዩ ቁጥሮች ያስገቡ"
+  },
+  "table": {
+    "badge": "ጠረጴዛ",
+    "takeaway": "ማምጫ"
+  },
+  "orderStatus": {
+    "title": "የትዕዛዝ ሁኔታ",
+    "pending": "ትዕዛዝዎ በመጠበቅ ላይ ነው...",
+    "preparing": "🟠 ምግብዎ በመዘጋጀት ላይ ነው",
+    "ready": "✅ ምግብዎ ዝግጁ ነው! አስተናጋጁ ያቀርብልዎታል",
+    "completed": "ቸክ አውት ተደርጓል",
+    "cancelled": "❌ ትዕዛዝዎ ተሰርዟል! እባክዎ አስተናጋጅ ያነጋግሩ",
+    "newOrder": "አዲስ ትዕዛዝ ያስገቡ"
   }
 }

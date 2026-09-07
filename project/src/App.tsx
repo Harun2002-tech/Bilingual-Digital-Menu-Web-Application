@@ -3,6 +3,7 @@ import { LanguageProvider, useLanguage } from '@/contexts/LanguageContext';
 import { CartProvider, useCart } from '@/contexts/CartContext';
 import { DarkModeProvider } from '@/contexts/DarkModeContext';
 import { AdminProvider, useAdmin } from '@/contexts/AdminContext';
+import { TableProvider } from '@/contexts/TableContext';
 import { supabase } from '@/lib/supabase';
 import type { MenuItem, Diet, NavRoute } from '@/types';
 import type { PriceRange } from '@/components/PriceFilterModal';
@@ -22,6 +23,7 @@ import CallWaiterModal from '@/components/CallWaiterModal';
 import Toast from '@/components/Toast';
 import AdminLogin from '@/components/AdminLogin';
 import AdminDashboard from '@/components/AdminDashboard';
+import OrderStatusTracker from '@/components/OrderStatusTracker';
 
 const CATEGORIES = [
   'all', 'breakfast', 'juice', 'cake', 'mouqeta', 'sandwich',
@@ -198,6 +200,7 @@ function MenuApp() {
         onSuccess={handleAdminLoginSuccess}
       />
       <Toast message={toastMessage} isVisible={toastVisible} />
+      <OrderStatusTracker />
       <BottomNav
         activeRoute={activeRoute}
         onNavigate={handleNavigate}
@@ -220,11 +223,13 @@ export default function App() {
   return (
     <DarkModeProvider>
       <LanguageProvider>
-        <CartProvider>
-          <AdminProvider>
-            <MenuApp />
-          </AdminProvider>
-        </CartProvider>
+        <TableProvider>
+          <CartProvider>
+            <AdminProvider>
+              <MenuApp />
+            </AdminProvider>
+          </CartProvider>
+        </TableProvider>
       </LanguageProvider>
     </DarkModeProvider>
   );
