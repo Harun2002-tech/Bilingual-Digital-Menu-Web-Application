@@ -21,7 +21,7 @@ export default function Header({
   onOpenPriceFilter,
   onOpenCallWaiter,
 }: HeaderProps) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const { isDark, toggle } = useDarkMode();
   const { tableNumber } = useTable();
 

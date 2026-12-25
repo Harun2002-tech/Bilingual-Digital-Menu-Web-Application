@@ -59,6 +59,35 @@ const STATUS_STYLES: Record<
 
 const PROGRESS_STEPS = ['pending', 'preparing', 'ready', 'completed'];
 
+const PAYMENT_BADGE_CONFIG: Record<
+  string,
+  {
+    labelKey: 'badgePaid' | 'badgePending' | 'badgeFailed' | 'badgeCancelled' | 'badgeUnpaid';
+    className: string;
+  }
+> = {
+  paid: {
+    labelKey: 'badgePaid',
+    className: 'bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-400',
+  },
+  pending: {
+    labelKey: 'badgePending',
+    className: 'bg-white/70 text-warning-700 dark:bg-neutral-800/70 dark:text-warning-400',
+  },
+  failed: {
+    labelKey: 'badgeFailed',
+    className: 'bg-error-100 text-error-700 dark:bg-error-900/30 dark:text-error-400',
+  },
+  cancelled: {
+    labelKey: 'badgeCancelled',
+    className: 'bg-error-100 text-error-700 dark:bg-error-900/30 dark:text-error-400',
+  },
+  unpaid: {
+    labelKey: 'badgeUnpaid',
+    className: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400',
+  },
+};
+
 function getProgress(status: string): number {
   const idx = PROGRESS_STEPS.indexOf(status);
   if (idx === -1) return 0;
@@ -180,6 +209,9 @@ export default function OrderStatusTracker() {
   const Icon = STATUS_ICONS[status] ?? Clock;
   const message =
     t.orderStatus[styles.msgKey as keyof typeof t.orderStatus] ?? status;
+  const paymentStatus = order.payment_status ?? 'unpaid';
+  const paymentBadge = PAYMENT_BADGE_CONFIG[paymentStatus];
+  const showPaymentBadge = paymentStatus !== 'unpaid' && Boolean(paymentBadge);
 
   return (
     <AnimatePresence>
@@ -211,13 +243,20 @@ export default function OrderStatusTracker() {
               <Icon className={`w-5 h-5 ${styles.color}`} />
             </motion.div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className={`text-sm font-bold ${styles.color}`}>
                   {t.orderStatus.title}
                 </span>
                 {order.table_number && (
                   <span className="px-1.5 py-0.5 rounded-md bg-white/60 dark:bg-neutral-800/60 text-[10px] font-bold text-neutral-600 dark:text-neutral-300">
                     {order.table_number}
+                  </span>
+                )}
+                {showPaymentBadge && paymentBadge && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${paymentBadge.className}`}
+                  >
+                    {t.payment[paymentBadge.labelKey]}
                   </span>
                 )}
               </div>

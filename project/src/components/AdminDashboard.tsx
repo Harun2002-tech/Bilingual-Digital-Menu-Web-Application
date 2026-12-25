@@ -13,7 +13,6 @@ import {
   Check,
   Clock,
   Package,
-  AlertCircle,
   QrCode,
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -21,7 +20,7 @@ import { useDarkMode } from '@/contexts/DarkModeContext';
 import { useAdmin } from '@/contexts/AdminContext';
 import { supabase } from '@/lib/supabase';
 import { playRequestSound } from '@/lib/sounds';
-import type { MenuItem, Order, ServiceRequest, OrderStatus } from '@/types';
+import type { MenuItem, Order, ServiceRequest } from '@/types';
 import TableQRGenerator from '@/components/TableQRGenerator';
 
 interface AdminDashboardProps {
@@ -36,8 +35,6 @@ const MENU_CATEGORIES = [
 
 const DIET_OPTIONS = ['all', 'fasting', 'non_fasting'];
 
-const ORDER_STATUSES: OrderStatus[] = ['pending', 'preparing', 'ready', 'completed', 'cancelled'];
-
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-warning-100 text-warning-700 dark:bg-warning-900/30 dark:text-warning-400',
   preparing: 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400',
@@ -45,6 +42,35 @@ const STATUS_COLORS: Record<string, string> = {
   completed: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400',
   cancelled: 'bg-error-100 text-error-700 dark:bg-error-900/30 dark:text-error-400',
   served: 'bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-400',
+};
+
+const PAYMENT_BADGE_CONFIG: Record<
+  string,
+  {
+    labelKey: 'badgePaid' | 'badgePending' | 'badgeFailed' | 'badgeCancelled' | 'badgeUnpaid';
+    color: string;
+  }
+> = {
+  paid: {
+    labelKey: 'badgePaid',
+    color: 'bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-400',
+  },
+  pending: {
+    labelKey: 'badgePending',
+    color: 'bg-warning-100 text-warning-700 dark:bg-warning-900/30 dark:text-warning-400',
+  },
+  failed: {
+    labelKey: 'badgeFailed',
+    color: 'bg-error-100 text-error-700 dark:bg-error-900/30 dark:text-error-400',
+  },
+  cancelled: {
+    labelKey: 'badgeCancelled',
+    color: 'bg-error-100 text-error-700 dark:bg-error-900/30 dark:text-error-400',
+  },
+  unpaid: {
+    labelKey: 'badgeUnpaid',
+    color: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400',
+  },
 };
 
 const REQUEST_EMOJIS: Record<string, string> = {
@@ -57,7 +83,7 @@ const REQUEST_EMOJIS: Record<string, string> = {
 type Tab = 'menu' | 'orders' | 'requests' | 'qr';
 
 export default function AdminDashboard({ onExit }: AdminDashboardProps) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const { isDark, toggle: toggleDark } = useDarkMode();
   const { logout } = useAdmin();
   const [activeTab, setActiveTab] = useState<Tab>('menu');
@@ -427,13 +453,14 @@ function OrdersTab({
       {orders.map((order) => {
         const items = (order.items_json ?? []) as { name_en: string; name_am: string; quantity: number; price: number; image_url: string }[];
         const time = new Date(order.created_at).toLocaleTimeString(lang === 'en' ? 'en-US' : 'am-ET', { hour: '2-digit', minute: '2-digit' });
+        const payment = order.payment_status ? PAYMENT_BADGE_CONFIG[order.payment_status] : undefined;
         return (
           <div
             key={order.id}
             className="p-4 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-sm text-neutral-900 dark:text-white">
                   #{order.id.slice(0, 8)}
                 </span>
@@ -451,8 +478,15 @@ function OrdersTab({
                     {t.table.takeaway}
                   </span>
                 )}
+                {payment && order.payment_status !== 'unpaid' && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs font-semibold ${payment.color}`}
+                  >
+                    {t.payment[payment.labelKey]}
+                  </span>
+                )}
               </div>
-              <span className="text-xs text-neutral-400 dark:text-neutral-500">{time}</span>
+              <span className="text-xs text-neutral-400 dark:text-neutral-500 shrink-0">{time}</span>
             </div>
 
             <div className="space-y-1.5 mb-3">
