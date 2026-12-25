@@ -43,5 +43,5 @@ REVOKE INSERT, UPDATE ON public.orders FROM anon, authenticated;
 GRANT INSERT (customer_name, table_number, items_json, total_price, status)
   ON public.orders TO anon, authenticated;
 
-GRANT UPDATE (status, customer_name, table_number, items_json, total_price)
+GRANT UPDATE (status)
   ON public.orders TO anon, authenticated;
