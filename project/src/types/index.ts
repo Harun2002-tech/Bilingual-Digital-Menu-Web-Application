@@ -45,6 +45,8 @@ export type Language = 'en' | 'am';
 
 export type NavRoute = 'home' | 'menu' | 'orders' | 'profile';
 
+export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'failed' | 'cancelled';
+
 export interface Order {
   id: string;
   customer_name: string;
@@ -53,6 +55,12 @@ export interface Order {
   total_price: number;
   status: string;
   created_at: string;
+  payment_status?: PaymentStatus | null;
+  payment_provider?: string | null;
+  payment_method?: string | null;
+  tx_ref?: string | null;
+  chapa_reference?: string | null;
+  paid_at?: string | null;
 }
 
 export interface OrderItem {

@@ -1,0 +1,13 @@
+project_id = "etjxlojgmmoerzlrxgmi"
+
+[functions.ai-assistant]
+verify_jwt = false
+
+[functions.chapa-initialize]
+verify_jwt = false
+
+[functions.chapa-verify]
+verify_jwt = false
+
+[functions.chapa-webhook]
+verify_jwt = false

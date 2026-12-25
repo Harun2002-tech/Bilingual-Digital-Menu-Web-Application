@@ -24,6 +24,8 @@ import Toast from '@/components/Toast';
 import AdminLogin from '@/components/AdminLogin';
 import AdminDashboard from '@/components/AdminDashboard';
 import OrderStatusTracker from '@/components/OrderStatusTracker';
+import AiAssistant from '@/components/AiAssistant';
+import PaymentReturnHandler from '@/components/PaymentReturnHandler';
 
 const CATEGORIES = [
   'all', 'breakfast', 'juice', 'cake', 'mouqeta', 'sandwich',
@@ -52,6 +54,7 @@ function MenuApp() {
   const [toastMessage, setToastMessage] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const [activeRoute, setActiveRoute] = useState<NavRoute>('home');
+  const [aiOpen, setAiOpen] = useState(false);
 
   useEffect(() => {
     async function fetchMenu() {
@@ -201,10 +204,16 @@ function MenuApp() {
       />
       <Toast message={toastMessage} isVisible={toastVisible} />
       <OrderStatusTracker />
+      <AiAssistant
+        isOpen={aiOpen}
+        onOpen={() => setAiOpen(true)}
+        onClose={() => setAiOpen(false)}
+      />
       <BottomNav
         activeRoute={activeRoute}
         onNavigate={handleNavigate}
         onOpenOrders={openCart}
+        onOpenAi={() => setAiOpen(true)}
       />
 
       {/* Footer */}
@@ -226,6 +235,7 @@ export default function App() {
         <TableProvider>
           <CartProvider>
             <AdminProvider>
+              <PaymentReturnHandler />
               <MenuApp />
             </AdminProvider>
           </CartProvider>

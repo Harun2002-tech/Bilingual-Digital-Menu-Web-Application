@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Plus, Minus, Trash2, ShoppingBag, Send } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ShoppingBag, Send, CreditCard } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useTable } from '@/contexts/TableContext';
+import ChapaCheckoutModal from '@/components/ChapaCheckoutModal';
 
 const WHATSAPP_NUMBER = '251990348484';
 const ORDER_ID_KEY = 'ours_cafe_last_order_id';
@@ -11,6 +13,7 @@ export default function CartDrawer() {
   const { items, isOpen, closeCart, increaseQty, decreaseQty, removeItem, clearCart, totalPrice, totalItems, submitOrder } = useCart();
   const { lang, t } = useLanguage();
   const { tableNumber } = useTable();
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const sendWhatsAppOrder = async () => {
     if (items.length === 0) return;
@@ -39,8 +42,9 @@ export default function CartDrawer() {
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
+    <>
+      <AnimatePresence>
+        {isOpen && (
         <>
           <motion.div
             initial={{ opacity: 0 }}
@@ -167,6 +171,18 @@ export default function CartDrawer() {
                   <motion.button
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.99 }}
+                    onClick={() => setCheckoutOpen(true)}
+                    className="w-full h-12 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-lg shadow-primary-600/20"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    {t.payment.payOnline}
+                  </motion.button>
+                  <p className="text-center text-[11px] font-medium text-neutral-400 dark:text-neutral-500 -my-1">
+                    {t.payment.or}
+                  </p>
+                  <motion.button
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
                     onClick={sendWhatsAppOrder}
                     className="w-full h-12 rounded-xl bg-success-500 hover:bg-success-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-lg shadow-success-500/20"
                   >
@@ -186,5 +202,7 @@ export default function CartDrawer() {
         </>
       )}
     </AnimatePresence>
+      <ChapaCheckoutModal isOpen={checkoutOpen} onClose={() => setCheckoutOpen(false)} />
+    </>
   );
 }
