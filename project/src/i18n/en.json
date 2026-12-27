@@ -279,6 +279,36 @@
     "badge": "Table",
     "takeaway": "Takeaway"
   },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications yet",
+    "emptyHint": "Order updates will appear here.",
+    "orderLabel": "Order",
+    "enable": "Enable notifications",
+    "enableHint": "Get browser alerts when your order updates.",
+    "enabled": "Browser notifications are on",
+    "blocked": "Notifications are blocked in your browser. You will still see updates here.",
+    "unsupported": "Browser notifications are not supported on this device.",
+    "callWaiter": "Call a waiter",
+    "status": {
+      "paid": {
+        "title": "Payment received",
+        "body": "Your payment has been confirmed."
+      },
+      "preparing": {
+        "title": "Order preparing",
+        "body": "Your food is being prepared."
+      },
+      "ready": {
+        "title": "Order ready",
+        "body": "Your food is ready and on its way."
+      },
+      "delivered": {
+        "title": "Order delivered",
+        "body": "Your order has been delivered. Enjoy!"
+      }
+    }
+  },
   "orderStatus": {
     "title": "Order Status",
     "pending": "Your order is pending confirmation...",

@@ -1,8 +1,11 @@
+import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Menu, Moon, Sun, Star, Wifi, Bell, MapPin, Coffee, MapPinned } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDarkMode } from '@/contexts/DarkModeContext';
 import { useTable } from '@/contexts/TableContext';
+import { useNotifications } from '@/contexts/NotificationsContext';
+import NotificationPanel from '@/components/NotificationPanel';
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -24,8 +27,16 @@ export default function Header({
   const { t } = useLanguage();
   const { isDark, toggle } = useDarkMode();
   const { tableNumber } = useTable();
+  const { unreadCount } = useNotifications();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const closeNotifications = useCallback(() => setNotificationsOpen(false), []);
+  const openCallWaiterFromPanel = useCallback(() => {
+    setNotificationsOpen(false);
+    onOpenCallWaiter();
+  }, [onOpenCallWaiter]);
 
   return (
+    <>
     <header className="sticky top-0 z-40 bg-white/90 dark:bg-neutral-900/90 backdrop-blur-xl border-b border-neutral-200/60 dark:border-neutral-800/60">
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         {/* Top row */}
@@ -100,15 +111,19 @@ export default function Header({
               )}
             </motion.button>
 
-            {/* Notification / Call Waiter */}
+            {/* Notifications */}
             <motion.button
               whileTap={{ scale: 0.9 }}
-              onClick={onOpenCallWaiter}
+              onClick={() => setNotificationsOpen(true)}
               className="relative w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 flex items-center justify-center transition-colors"
-              aria-label={t.callWaiter.title}
+              aria-label={t.notifications.title}
             >
               <Bell className="w-4 h-4 text-neutral-600 dark:text-neutral-300" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent-500 ring-2 ring-white dark:ring-neutral-900" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-accent-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-neutral-900">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </motion.button>
           </div>
         </div>
@@ -141,5 +156,11 @@ export default function Header({
         </div>
       </div>
     </header>
+    <NotificationPanel
+      isOpen={notificationsOpen}
+      onClose={closeNotifications}
+      onOpenCallWaiter={openCallWaiterFromPanel}
+    />
+    </>
   );
 }

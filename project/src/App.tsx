@@ -4,6 +4,7 @@ import { CartProvider, useCart } from '@/contexts/CartContext';
 import { DarkModeProvider } from '@/contexts/DarkModeContext';
 import { AdminProvider, useAdmin } from '@/contexts/AdminContext';
 import { TableProvider } from '@/contexts/TableContext';
+import { NotificationsProvider } from '@/contexts/NotificationsContext';
 import { supabase } from '@/lib/supabase';
 import type { MenuItem, Diet, NavRoute } from '@/types';
 import type { PriceRange } from '@/components/PriceFilterModal';
@@ -23,7 +24,7 @@ import CallWaiterModal from '@/components/CallWaiterModal';
 import Toast from '@/components/Toast';
 import AdminLogin from '@/components/AdminLogin';
 import AdminDashboard from '@/components/AdminDashboard';
-import OrderStatusTracker from '@/components/OrderStatusTracker';
+import OrderNotificationWatcher from '@/components/OrderNotificationWatcher';
 import AiAssistant from '@/components/AiAssistant';
 import PaymentReturnHandler from '@/components/PaymentReturnHandler';
 
@@ -203,7 +204,6 @@ function MenuApp() {
         onSuccess={handleAdminLoginSuccess}
       />
       <Toast message={toastMessage} isVisible={toastVisible} />
-      <OrderStatusTracker />
       <AiAssistant
         isOpen={aiOpen}
         onOpen={() => setAiOpen(true)}
@@ -235,8 +235,11 @@ export default function App() {
         <TableProvider>
           <CartProvider>
             <AdminProvider>
-              <PaymentReturnHandler />
-              <MenuApp />
+              <NotificationsProvider>
+                <PaymentReturnHandler />
+                <MenuApp />
+                <OrderNotificationWatcher />
+              </NotificationsProvider>
             </AdminProvider>
           </CartProvider>
         </TableProvider>
