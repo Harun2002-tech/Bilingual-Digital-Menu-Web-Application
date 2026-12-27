@@ -132,16 +132,42 @@ async function readJsonSafe(response: Response): Promise<unknown> {
   }
 }
 
-function extractErrorMessage(payload: unknown, fallback: string): string {
+const CHAPA_TEXT_DISALLOWED = /[^A-Za-z0-9 ._-]+/g;
+
+export function sanitizeChapaText(value: string, maxLength: number): string {
+  const cleaned = value
+    .replace(CHAPA_TEXT_DISALLOWED, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength)
+    .trim();
+  return cleaned;
+}
+
+export function formatChapaResponseMessage(payload: unknown): string {
   const record = asRecord(payload);
-  const message = asString(record?.message);
-  if (message) return message;
+  if (!record) {
+    if (typeof payload === 'string') return payload;
+    try {
+      return JSON.stringify(payload);
+    } catch {
+      return 'Unknown response';
+    }
+  }
 
-  const error = asRecord(record?.error);
-  const errorMessage = asString(error?.message) ?? asString(record?.error);
-  if (errorMessage) return errorMessage;
+  const message = record.message ?? record.error;
+  if (message === undefined || message === null) return 'Unknown response';
+  if (typeof message === 'string') return message;
+  try {
+    return JSON.stringify(message);
+  } catch {
+    return String(message);
+  }
+}
 
-  return fallback;
+function extractErrorMessage(payload: unknown, fallback: string): string {
+  const formatted = formatChapaResponseMessage(payload);
+  return formatted && formatted !== 'Unknown response' ? formatted : fallback;
 }
 
 export async function initializeChapaPayment(
@@ -151,6 +177,8 @@ export async function initializeChapaPayment(
   const apiVersion = getChapaApiVersion();
   const isV2 = apiVersion === 'v2';
   const amount = Math.round(input.amount * 100) / 100;
+  const safeTitle = sanitizeChapaText(input.title, 16) || 'Ours Cafe';
+  const safeDescription = sanitizeChapaText(input.description, 120) || 'Order payment';
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secretKey}`,
@@ -176,27 +204,27 @@ export async function initializeChapaPayment(
       return_url: input.returnUrl,
       ...(input.meta ? { meta: input.meta } : {}),
       customization: {
-        title: input.title,
-        description: input.description,
+        title: safeTitle,
+        description: safeDescription,
       },
     };
   } else {
     url = `${CHAPA_V1_BASE}/transaction/initialize`;
     const phone = toChapaV1Phone(input.phone);
     body = {
-      amount,
+      amount: amount.toFixed(2),
       currency: 'ETB',
       email: input.email,
       first_name: input.firstName,
       last_name: input.lastName,
-      ...(phone ? { phone } : {}),
+      ...(phone ? { phone_number: phone } : {}),
       tx_ref: input.reference,
       callback_url: input.callbackUrl,
       return_url: input.returnUrl,
       ...(input.meta ? { meta: input.meta } : {}),
       customization: {
-        title: input.title,
-        description: input.description,
+        title: safeTitle,
+        description: safeDescription,
       },
     };
   }
@@ -367,6 +395,7 @@ export function parseChapaWebhook(payload: unknown): ChapaWebhookEvent {
   const reference =
     asString(record.merchant_reference) ??
     asString(record.tx_ref) ??
+    asString(record.trx_ref) ??
     asString(meta?.merchant_reference) ??
     asString(meta?.tx_ref);
 

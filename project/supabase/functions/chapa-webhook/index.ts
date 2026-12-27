@@ -1,6 +1,11 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { createAdminClient } from '../_shared/supabase.ts';
-import { getChapaWebhookSecret, parseChapaWebhook, verifyChapaWebhookSignature } from '../_shared/chapa.ts';
+import {
+  getChapaSecretKey,
+  getChapaWebhookSecret,
+  parseChapaWebhook,
+  verifyChapaWebhookSignature,
+} from '../_shared/chapa.ts';
 import { syncOrderPaymentByReference } from '../_shared/payments.ts';
 
 Deno.serve(async (req) => {
@@ -30,14 +35,40 @@ Deno.serve(async (req) => {
 
   const signature = req.headers.get('x-chapa-signature');
   let signatureValid = false;
-  try {
-    signatureValid = await verifyChapaWebhookSignature(rawBody, signature, webhookSecret);
-  } catch (error) {
-    console.error('chapa-webhook: signature verification error', error);
+  if (signature) {
+    try {
+      signatureValid = await verifyChapaWebhookSignature(rawBody, signature, webhookSecret);
+
+      // Chapa v1 documents the payload HMAC as being signed with the account
+      // secret key, while the dashboard calls it a "secret hash". Accept either
+      // configured secret, without logging either value.
+      if (!signatureValid) {
+        let legacySecret = '';
+        try {
+          legacySecret = getChapaSecretKey();
+        } catch {
+          legacySecret = '';
+        }
+        if (legacySecret && legacySecret !== webhookSecret) {
+          signatureValid = await verifyChapaWebhookSignature(rawBody, signature, legacySecret);
+          if (signatureValid) {
+            console.warn('chapa-webhook: signature verified with CHAPA_SECRET_KEY');
+          }
+        }
+      }
+    } catch (error) {
+      console.error(
+        'chapa-webhook: signature verification error',
+        error instanceof Error ? error.message : 'unknown error',
+      );
+    }
   }
 
   if (!signatureValid) {
-    console.warn('chapa-webhook: rejected request with missing or invalid signature');
+    console.warn('chapa-webhook: rejected request with missing or invalid signature', {
+      headerPresent: Boolean(signature),
+      headerLooksLikeHex: Boolean(signature && /^[a-f0-9]{64}$/i.test(signature.trim())),
+    });
     return jsonResponse({ error: 'Invalid signature.' }, 401);
   }
 
