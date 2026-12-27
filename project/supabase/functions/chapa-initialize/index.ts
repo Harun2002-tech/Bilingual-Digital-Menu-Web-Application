@@ -3,6 +3,7 @@ import { createAdminClient, getSupabaseUrl } from '../_shared/supabase.ts';
 import {
   ChapaApiError,
   createChapaReference,
+  formatChapaResponseMessage,
   initializeChapaPayment,
 } from '../_shared/chapa.ts';
 import {
@@ -53,7 +54,6 @@ function buildReturnUrl(origin: string, returnPath: unknown, reference: string):
   const safePath =
     rawPath.startsWith('/') && !rawPath.startsWith('//') ? rawPath : '/';
   const url = new URL(safePath, origin);
-  url.searchParams.set('payment', 'return');
   url.searchParams.set('tx_ref', reference);
   return url.toString();
 }
@@ -250,10 +250,13 @@ Deno.serve(async (req) => {
     const orderId = orderData.id as string;
     const itemCount = orderItems.reduce((sum, item) => sum + item.quantity, 0);
     const title = lang === 'am' ? 'የአወርስ ካፌ ትዕዛዝ' : 'Ours Cafe Order';
-    const description =
-      lang === 'am'
-        ? `ትዕዛዝ #${orderId.slice(0, 8)} · ${itemCount} እቃ${tableNumber ? ` · ጠረጴዛ ${tableNumber}` : ''}`
-        : `Order #${orderId.slice(0, 8)} · ${itemCount} item${itemCount === 1 ? '' : 's'}${tableNumber ? ` · Table ${tableNumber}` : ''}`;
+    const description = [
+      `Order ${orderId.slice(0, 8)}`,
+      `${itemCount} item${itemCount === 1 ? '' : 's'}`,
+      tableNumber ? `Table ${tableNumber}` : null,
+    ]
+      .filter(Boolean)
+      .join(' - ');
 
     try {
       const result = await initializeChapaPayment({
@@ -284,10 +287,13 @@ Deno.serve(async (req) => {
         console.error(
           'chapa-initialize: Chapa rejected initialization',
           initError.status,
-          initError.message,
+          formatChapaResponseMessage(initError.payload),
         );
       } else {
-        console.error('chapa-initialize: Chapa request failed', initError);
+        console.error(
+          'chapa-initialize: Chapa request failed',
+          initError instanceof Error ? initError.message : 'Unknown error',
+        );
       }
       return jsonResponse(
         { error: 'Unable to start Chapa checkout. Please try again.' },

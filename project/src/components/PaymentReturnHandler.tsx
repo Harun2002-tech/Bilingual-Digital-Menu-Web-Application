@@ -6,12 +6,20 @@ import { PaymentFunctionError, ORDER_ID_KEY, verifyChapaPayment } from '@/lib/pa
 
 type ReturnState = 'verifying' | 'paid' | 'failed' | 'cancelled' | 'not_found' | 'error';
 
+const TX_REF_RE = /^[A-Za-z0-9_-]{1,100}$/;
+
 function readPaymentReference(): string | null {
   try {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('payment') !== 'return') return null;
-    const txRef = params.get('tx_ref')?.trim();
-    return txRef ? txRef : null;
+    // Accept both the normal key and the HTML-encoded leftover ("amp;tx_ref")
+    // that can arrive when the `&` in a multi-param return URL is escaped.
+    const rawRef =
+      params.get('tx_ref') ??
+      params.get('amp;tx_ref') ??
+      [...params.entries()].find(([key]) => key.endsWith('tx_ref'))?.[1];
+    const txRef = rawRef?.trim() ?? '';
+    if (!txRef || !TX_REF_RE.test(txRef)) return null;
+    return txRef;
   } catch {
     return null;
   }
@@ -20,8 +28,16 @@ function readPaymentReference(): string | null {
 function clearPaymentParams() {
   try {
     const url = new URL(window.location.href);
-    url.searchParams.delete('payment');
-    url.searchParams.delete('tx_ref');
+    for (const key of [...url.searchParams.keys()]) {
+      if (
+        key === 'payment' ||
+        key === 'tx_ref' ||
+        key.endsWith('payment') ||
+        key.endsWith('tx_ref')
+      ) {
+        url.searchParams.delete(key);
+      }
+    }
     window.history.replaceState({}, '', url.toString());
   } catch {
     // ignore history failures
