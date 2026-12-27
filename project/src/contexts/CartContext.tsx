@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useTable } from '@/contexts/TableContext';
-import type { MenuItem, CartItem, OrderItem } from '@/types';
+import type { MenuItem, CartItem } from '@/types';
 
 interface CartContextValue {
   items: CartItem[];
@@ -65,28 +65,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const submitOrder = useCallback(async () => {
     if (items.length === 0) return null;
-    const orderItems: OrderItem[] = items.map((item) => ({
-      name_en: item.name_en,
-      name_am: item.name_am,
-      price: item.price,
+    const orderItems = items.map((item) => ({
+      id: item.id,
       quantity: item.quantity,
-      image_url: item.image_url,
     }));
-    const { data, error: insertError } = await supabase
-      .from('orders')
-      .insert({
-        customer_name: 'Guest',
-        table_number: tableNumber,
-        items_json: orderItems,
-        total_price: totalPrice,
-        status: 'pending',
-      })
-      .select('id')
-      .single();
-    if (insertError || !data) return null;
+    const { data: orderId, error: insertError } = await supabase.rpc('create_guest_order', {
+      p_customer_name: 'Guest',
+      p_table_number: tableNumber,
+      p_items: orderItems,
+    });
+    if (insertError || typeof orderId !== 'string') return null;
     setItems([]);
-    return data.id as string;
-  }, [items, totalPrice, tableNumber]);
+    return orderId;
+  }, [items, tableNumber]);
 
   return (
     <CartContext.Provider

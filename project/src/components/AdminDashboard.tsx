@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -19,6 +19,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useDarkMode } from '@/contexts/DarkModeContext';
 import { useAdmin } from '@/contexts/AdminContext';
 import { supabase } from '@/lib/supabase';
+import { AdminApiError, callAdminApi } from '@/lib/adminApi';
 import { playRequestSound } from '@/lib/sounds';
 import type { MenuItem, Order, ServiceRequest } from '@/types';
 import TableQRGenerator from '@/components/TableQRGenerator';
@@ -90,6 +91,8 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const requestsRef = useRef<ServiceRequest[]>([]);
+  const requestsInitializedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -100,17 +103,55 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
     setTimeout(() => setToastMsg(''), 2000);
   }, []);
 
+  useEffect(() => {
+    requestsRef.current = requests;
+  }, [requests]);
+
+  const handleActionError = useCallback(
+    (err: unknown) => {
+      if (err instanceof AdminApiError && (err.status === 401 || err.status === 403)) {
+        void logout();
+        onExit();
+        return;
+      }
+      console.error('Admin action failed', err);
+      showToast(t.admin.actionError);
+    },
+    [logout, onExit, showToast, t],
+  );
+
   const fetchData = useCallback(async () => {
-    const [menuRes, ordersRes, reqRes] = await Promise.all([
-      supabase.from('menu_items').select('*').order('created_at', { ascending: true }),
-      supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(50),
-      supabase.from('service_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }).limit(50),
-    ]);
-    if (menuRes.data) setMenuItems(menuRes.data as MenuItem[]);
-    if (ordersRes.data) setOrders(ordersRes.data as Order[]);
-    if (reqRes.data) setRequests(reqRes.data as ServiceRequest[]);
+    try {
+      const [menuRes, overview] = await Promise.all([
+        supabase.from('menu_items').select('*').order('created_at', { ascending: true }),
+        callAdminApi<{ orders: Order[]; requests: ServiceRequest[] }>({ action: 'list' }),
+      ]);
+      if (menuRes.data) setMenuItems(menuRes.data as MenuItem[]);
+      const nextOrders = overview.orders ?? [];
+      const nextRequests = overview.requests ?? [];
+      const previousRequests = requestsRef.current;
+      const hasNewPendingRequest =
+        requestsInitializedRef.current &&
+        nextRequests.some(
+          (req) =>
+            req.status === 'pending' &&
+            !previousRequests.some((prev) => prev.id === req.id),
+        );
+      requestsRef.current = nextRequests;
+      requestsInitializedRef.current = true;
+      if (hasNewPendingRequest) playRequestSound();
+      setOrders(nextOrders);
+      setRequests(nextRequests);
+    } catch (err) {
+      if (err instanceof AdminApiError && (err.status === 401 || err.status === 403)) {
+        void logout();
+        onExit();
+        return;
+      }
+      console.error('Failed to load admin dashboard data', err);
+    }
     setLoading(false);
-  }, []);
+  }, [logout, onExit]);
 
   useEffect(() => {
     fetchData();
@@ -120,40 +161,25 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
 
   useEffect(() => {
     const channel = supabase
-      .channel('service_requests_live')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'service_requests' },
-        (payload) => {
-          const newReq = payload.new as ServiceRequest;
-          if (newReq.status === 'pending') {
-            playRequestSound();
-            setRequests((prev) => [newReq, ...prev]);
-          }
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'service_requests' },
-        (payload) => {
-          const updated = payload.new as ServiceRequest;
-          setRequests((prev) => {
-            if (updated.status !== 'pending') {
-              return prev.filter((r) => r.id !== updated.id);
-            }
-            return prev.map((r) => (r.id === updated.id ? updated : r));
-          });
-        },
-      )
+      .channel('admin-live')
+      .on('broadcast', { event: 'order_insert' }, () => {
+        void fetchData();
+      })
+      .on('broadcast', { event: 'request_insert' }, () => {
+        void fetchData();
+      })
+      .on('broadcast', { event: 'request_update' }, () => {
+        void fetchData();
+      })
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [fetchData]);
 
   const handleLogout = () => {
-    logout();
+    void logout();
     onExit();
   };
 
@@ -175,13 +201,21 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
   };
 
   const updateOrderStatus = async (id: string, status: string) => {
-    const { error } = await supabase.from('orders').update({ status }).eq('id', id);
-    if (!error) fetchData();
+    try {
+      await callAdminApi({ action: 'update_order_status', id, status });
+      await fetchData();
+    } catch (err) {
+      handleActionError(err);
+    }
   };
 
   const updateRequestStatus = async (id: string, status: string) => {
-    const { error } = await supabase.from('service_requests').update({ status }).eq('id', id);
-    if (!error) fetchData();
+    try {
+      await callAdminApi({ action: 'update_request_status', id, status });
+      await fetchData();
+    } catch (err) {
+      handleActionError(err);
+    }
   };
 
   const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;

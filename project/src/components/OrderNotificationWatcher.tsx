@@ -9,21 +9,36 @@ import {
   writeObservedOrders,
   type OrderNotificationStatus,
 } from '@/lib/orderNotifications';
+import { rememberOrderId } from '@/lib/orderHistory';
 import type { Order } from '@/types';
+
+type OrderState = Pick<Order, 'id' | 'status' | 'payment_status'>;
 
 export default function OrderNotificationWatcher() {
   const { addNotification } = useNotifications();
   const [orderId, setOrderId] = useState<string | null>(() => getLastOrderId());
 
   useEffect(() => {
+    const initial = getLastOrderId();
+    if (initial) {
+      rememberOrderId(initial);
+      seedObservedOrderIfMissing(initial);
+    }
+
     const onOrderChanged = () => {
       const next = getLastOrderId();
-      if (next) seedObservedOrderIfMissing(next);
+      if (next) {
+        rememberOrderId(next);
+        seedObservedOrderIfMissing(next);
+      }
       setOrderId(next);
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key !== ORDER_ID_KEY) return;
-      if (event.newValue) seedObservedOrderIfMissing(event.newValue);
+      if (event.newValue) {
+        rememberOrderId(event.newValue);
+        seedObservedOrderIfMissing(event.newValue);
+      }
       setOrderId(event.newValue);
     };
 
@@ -36,7 +51,7 @@ export default function OrderNotificationWatcher() {
   }, []);
 
   const applyOrder = useCallback(
-    (order: Order) => {
+    (order: OrderState) => {
       const currentStatus = order.status ?? 'pending';
       const currentPaymentStatus = order.payment_status ?? 'unpaid';
       const observed = readObservedOrders();
@@ -79,34 +94,21 @@ export default function OrderNotificationWatcher() {
     let cancelled = false;
 
     async function fetchOrder() {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('id', orderId)
-        .maybeSingle();
-      if (!cancelled && !error && data) {
-        applyOrder(data as Order);
+      const { data, error } = await supabase.rpc('get_orders_by_ids', {
+        p_order_ids: [orderId],
+      });
+      if (!cancelled && !error && Array.isArray(data) && data.length > 0) {
+        applyOrder(data[0] as OrderState);
       }
     }
 
-    fetchOrder();
+    void fetchOrder();
 
     const channel = supabase
-      .channel(`order-notifications-${orderId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'orders',
-          filter: `id=eq.${orderId}`,
-        },
-        (payload) => {
-          if (!cancelled && payload.new) {
-            applyOrder(payload.new as Order);
-          }
-        },
-      )
+      .channel(`order:${orderId}`)
+      .on('broadcast', { event: 'order_update' }, () => {
+        if (!cancelled) void fetchOrder();
+      })
       .subscribe();
 
     const interval = window.setInterval(fetchOrder, 5000);

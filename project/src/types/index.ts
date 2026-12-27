@@ -79,4 +79,14 @@ export interface ServiceRequest {
   created_at: string;
 }
 
+export interface CustomerOrder {
+  id: string;
+  items_json: OrderItem[];
+  total_price: number;
+  status: string;
+  payment_status: PaymentStatus | null;
+  table_number: string | null;
+  created_at: string;
+}
+
 export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled';
