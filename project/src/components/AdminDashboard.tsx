@@ -14,6 +14,7 @@ import {
   Clock,
   Package,
   QrCode,
+  Loader2,
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDarkMode } from '@/contexts/DarkModeContext';
@@ -83,6 +84,19 @@ const REQUEST_EMOJIS: Record<string, string> = {
 
 type Tab = 'menu' | 'orders' | 'requests' | 'qr';
 
+interface MenuItemFormValues {
+  name_en: string;
+  name_am: string;
+  description_en: string;
+  description_am: string;
+  price: number;
+  category: string;
+  image_url: string;
+  diet: string;
+  is_special: boolean;
+  is_available: boolean;
+}
+
 export default function AdminDashboard({ onExit }: AdminDashboardProps) {
   const { t } = useLanguage();
   const { isDark, toggle: toggleDark } = useDarkMode();
@@ -122,11 +136,11 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
 
   const fetchData = useCallback(async () => {
     try {
-      const [menuRes, overview] = await Promise.all([
-        supabase.from('menu_items').select('*').order('created_at', { ascending: true }),
+      const [menuOverview, overview] = await Promise.all([
+        callAdminApi<{ items: MenuItem[] }>({ action: 'list_menu' }),
         callAdminApi<{ orders: Order[]; requests: ServiceRequest[] }>({ action: 'list' }),
       ]);
-      if (menuRes.data) setMenuItems(menuRes.data as MenuItem[]);
+      setMenuItems(menuOverview.items ?? []);
       const nextOrders = overview.orders ?? [];
       const nextRequests = overview.requests ?? [];
       const previousRequests = requestsRef.current;
@@ -184,19 +198,31 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
   };
 
   const updateItem = async (id: string, updates: Partial<MenuItem>) => {
-    const { error } = await supabase.from('menu_items').update(updates).eq('id', id);
-    if (!error) {
+    try {
+      await callAdminApi({ ...updates, action: 'update_menu_item', id });
       showToast(t.admin.saved);
-      fetchData();
+      await fetchData();
+    } catch (err) {
+      handleActionError(err);
     }
   };
 
   const deleteItem = async (id: string) => {
     if (!confirm(t.admin.confirmDelete)) return;
-    const { error } = await supabase.from('menu_items').delete().eq('id', id);
-    if (!error) {
+    try {
+      await callAdminApi({ action: 'delete_menu_item', id });
       showToast(t.admin.deleted);
-      fetchData();
+      await fetchData();
+    } catch (err) {
+      handleActionError(err);
+    }
+  };
+
+  const saveMenuItem = async (id: string | null, values: MenuItemFormValues) => {
+    if (id) {
+      await callAdminApi({ ...values, action: 'update_menu_item', id });
+    } else {
+      await callAdminApi({ ...values, action: 'create_menu_item' });
     }
   };
 
@@ -330,7 +356,13 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
           <ItemFormModal
             item={editingItem}
             onClose={() => setShowForm(false)}
-            onSaved={() => { setShowForm(false); fetchData(); showToast(t.admin.saved); }}
+            onSave={saveMenuItem}
+            onError={handleActionError}
+            onSaved={() => {
+              setShowForm(false);
+              void fetchData();
+              showToast(t.admin.saved);
+            }}
           />
         )}
       </AnimatePresence>
@@ -649,14 +681,19 @@ function ItemFormModal({
   item,
   onClose,
   onSaved,
+  onSave,
+  onError,
 }: {
   item: MenuItem | null;
   onClose: () => void;
   onSaved: () => void;
+  onSave: (id: string | null, values: MenuItemFormValues) => Promise<void>;
+  onError: (err: unknown) => void;
 }) {
   const { t } = useLanguage();
   const isEditing = !!item;
-  const [form, setForm] = useState({
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState<MenuItemFormValues>({
     name_en: item?.name_en ?? '',
     name_am: item?.name_am ?? '',
     description_en: item?.description_en ?? '',
@@ -671,12 +708,16 @@ function ItemFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isEditing && item) {
-      await supabase.from('menu_items').update(form).eq('id', item.id);
-    } else {
-      await supabase.from('menu_items').insert({ ...form, badge_en: null, badge_am: null });
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await onSave(item?.id ?? null, form);
+      onSaved();
+    } catch (err) {
+      onError(err);
+    } finally {
+      setSubmitting(false);
     }
-    onSaved();
   };
 
   return (
@@ -702,7 +743,8 @@ function ItemFormModal({
           </h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors"
+            disabled={submitting}
+            className="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 disabled:opacity-50 flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4 text-white" />
           </button>
@@ -769,15 +811,18 @@ function ItemFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 h-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-sm font-semibold hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+              disabled={submitting}
+              className="flex-1 h-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-sm font-semibold hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:opacity-50 transition-colors"
             >
               {t.admin.cancel}
             </button>
             <motion.button
               whileTap={{ scale: 0.98 }}
               type="submit"
-              className="flex-1 h-11 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold transition-colors shadow-md shadow-primary-500/20"
+              disabled={submitting}
+              className="flex-1 h-11 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-60 text-white text-sm font-semibold transition-colors shadow-md shadow-primary-500/20 flex items-center justify-center gap-2"
             >
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {t.admin.save}
             </motion.button>
           </div>

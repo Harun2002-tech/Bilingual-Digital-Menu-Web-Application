@@ -36,8 +36,6 @@ export default function CallWaiterModal({ isOpen, onClose, onToast }: CallWaiter
     const { error } = await supabase.from('service_requests').insert({
       request_type: action.requestType,
       table_number: tableNumber,
-      status: 'pending',
-      created_at: new Date().toISOString(),
     });
     onToast(error ? t.callWaiter.requestFailed : t.callWaiter[action.toastKey]);
     setTimeout(() => setActiveIndex(null), 600);
